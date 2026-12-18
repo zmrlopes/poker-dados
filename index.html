@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Póquer de dados</title>
+<meta name="claude:search" content="Tabela de pontuações para o póquer de dados com as regras tradicionais portuguesas, para usar com dados reais e vários jogadores, sem internet. Toca numa quadrícula das linhas de Ases, Reis, Damas, Valetes, Dez, Sequências e Fullen, escolhe o valor e a app aplica mínimos, multiplicadores, linhas fechadas, dobros e totais. Folha de marfim sobre mesa de feltro verde. Também é um marcador ou bloco de pontos.">
+<meta name="theme-color" content="#0b4d33">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--felt:#0e5c3c;--felt2:#08402a;--ivory:#f8f2e2;--ivory2:#e4dac0;--ink:#fffdf6;--soft:#cfe5d8;--red:#e0313f;--gold:#f2c14e;--dk:#1c1712;--line:#cbbf9f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 80% at 50% 20%,var(--felt) 0%,var(--felt2) 75%) fixed,var(--felt2);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 16px;background:rgba(255,255,255,.12);font-weight:600}
+button:hover{background:rgba(255,255,255,.2)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+#app{max-width:980px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.top{display:flex;align-items:center;gap:12px;justify-content:space-between;padding-block:6px 12px}
+.top h1{font-size:24px}
+.top small{color:var(--soft);font-size:14px}
+.top .row{flex:none}
+.small{font-size:14px;padding:8px 14px}
+.sure{background:var(--red)}
+.primary{background:var(--red);color:#fff;box-shadow:0 4px 0 #8f1622}
+.primary:hover{background:#ec4250}
+.gold{background:var(--gold);color:var(--dk);box-shadow:0 4px 0 #a37a1b}
+.gold:hover{background:#ffd36b}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+/* players / turn */
+.scores{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px}
+.chip{flex:0 0 auto;text-align:left;background:rgba(0,0,0,.25);border-radius:14px;padding:8px 12px;min-width:110px;border:2px solid transparent;display:block}
+.chip.view{border-color:var(--ivory);background:rgba(0,0,0,.45)}
+.chip .n{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.chip .t{display:block;font-size:22px;font-weight:700;color:var(--gold);line-height:1.2}
+.tag{font-size:12px;font-weight:600;background:var(--gold);color:var(--dk);padding:0 6px;border-radius:6px}
+.turn{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:rgba(0,0,0,.25);border-radius:18px;padding:12px 16px;margin-bottom:14px}
+.turn p{margin:0;color:var(--soft)}
+.turn b{display:block;color:var(--ink);font:400 clamp(24px,6vw,34px)/1.1 "DM Serif Display",Georgia,serif}
+.turn .row button{min-width:120px}
+.viewing{margin:0 0 10px;color:var(--gold);font-weight:600}
+/* score sheet */
+.sheet-wrap{background:var(--ivory);color:var(--dk);border-radius:18px;padding:14px;box-shadow:0 10px 24px rgba(0,0,0,.3);margin-bottom:16px}
+.sheet-wrap h2{font-size:24px;display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}
+.sheet-wrap h2 span{font:700 18px Outfit,sans-serif;color:#7a1420}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+.sheet th,.sheet td{border:1px solid var(--line);padding:0;text-align:center;height:46px}
+.sheet thead th{font:600 13px Outfit,sans-serif;color:#5b5140;padding:4px;height:auto}
+.sheet th.ln{text-align:left;padding:4px 8px;font:400 17px "DM Serif Display",Georgia,serif;color:var(--dk);white-space:nowrap}
+.sheet th.ln small{display:block;font:400 12px Outfit,sans-serif;color:#6b604c}
+.sheet td{min-width:40px}
+.sheet td.sum{background:#efe6cf;min-width:60px;font-weight:700;font-size:16px}
+.sheet tr.closed th,.sheet tr.closed td{background:#e2d8bd}
+.sheet tr.closed th.ln small{color:#8f1622;font-weight:600}
+.c{width:100%;height:100%;min-height:46px;border-radius:0;background:transparent;color:var(--dk);padding:0;font-weight:700;font-size:17px}
+.c:hover{background:#efe6cf}
+.c.next{background:#fff6d6;box-shadow:inset 0 0 0 2px var(--gold);color:#9a8a62;font-weight:400;font-size:13px}
+.c.next:hover{background:#ffeeb0}
+.c.min{color:#b8ad8d;font-weight:400;font-size:13px;display:grid;place-items:center}
+.c:disabled{opacity:1;cursor:default}
+.dbl{color:#c4142b;font-size:12px;display:block;font-weight:600}
+.legend{font-size:13px;color:#6b604c;margin:8px 0 0}
+.board{background:rgba(0,0,0,.22);border-radius:18px;padding:14px}
+.board h2{font-size:24px;margin-bottom:8px}
+.board th,.board td{padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.12);text-align:center;font-size:15px}
+.board th:first-child,.board td:first-child{text-align:left}
+.board small{color:var(--soft)}
+.board tfoot td{font-weight:700;color:var(--gold);font-size:18px}
+.over{background:var(--gold);color:var(--dk);border-radius:18px;padding:16px;margin-bottom:14px;text-align:center}
+.over h2{font-size:clamp(28px,6vw,40px)}
+.over p{margin:6px 0 12px}
+.over button{background:var(--dk);color:var(--ivory)}
+/* picker */
+.pick{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.pick[hidden]{display:none}
+.pk{background:var(--ivory);color:var(--dk);width:min(560px,100%);border-radius:22px 22px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom));max-height:90%;overflow:auto}
+.pk h2{font-size:26px}
+.pk .sub{margin:4px 0 12px;color:#5b5140;font-size:15px}
+.vals{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.vals button{background:#fff;border:2px solid var(--line);color:var(--dk);min-height:60px;display:grid;place-items:center;line-height:1.15;padding:6px}
+.vals button b{font-size:22px}
+.vals button small{font-weight:400;font-size:12px;color:#6b604c}
+.vals button.cur{border-color:var(--red);background:#ffe9ea}
+.vals button:hover{background:#fff6d6}
+.other{display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap}
+.other input{width:110px;min-height:44px;border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;color:var(--dk);font-size:16px}
+.other button,.pk .foot button{background:#e9e0c7;color:var(--dk)}
+.pk .foot{display:flex;gap:8px;justify-content:space-between;margin-top:14px;flex-wrap:wrap}
+.pk .foot .del{background:#c4142b;color:#fff}
+.warn{color:#8f1622;font-size:14px;min-height:1.4em;margin:8px 0 0}
+/* setup */
+.hero{text-align:center;padding:12px 0 22px}
+.hero h1{font-size:clamp(40px,9vw,60px)}
+.hero p{margin:8px auto 0;color:var(--soft);max-width:34em}
+.dice{display:flex;justify-content:center;gap:12px;margin:24px 0 8px}
+.die{display:grid;place-items:center;width:clamp(48px,13vw,72px);aspect-ratio:1;border-radius:18%;background:linear-gradient(145deg,#fffdf4,var(--ivory) 45%,var(--ivory2));box-shadow:inset -4px -5px 0 rgba(120,95,50,.25),inset 3px 3px 0 #fff,0 8px 0 rgba(0,0,0,.28);font:400 clamp(24px,7vw,38px)/1 "DM Serif Display",Georgia,serif}
+.die:nth-child(odd){color:#1c4a9a}.die:nth-child(even){color:#c4142b}
+.die:nth-child(2){transform:rotate(-8deg)}.die:nth-child(4){transform:rotate(7deg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px}
+.panel{background:rgba(0,0,0,.24);border-radius:20px;padding:18px}
+.panel h2{font-size:26px;margin-bottom:12px}
+.plist{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
+.plist li{display:grid;grid-template-columns:28px minmax(0,1fr) 44px;gap:8px;align-items:center}
+.seat{width:28px;height:28px;border-radius:50%;background:var(--ivory);color:var(--dk);display:grid;place-items:center;font-weight:700;font-size:14px}
+input[type=text]{background:var(--ivory);color:var(--dk);border:0;border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px;width:100%}
+.x{padding:0;font-size:22px;line-height:1}
+.chk{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:15px;margin-bottom:12px}
+.chk input{width:20px;height:20px;accent-color:var(--gold);flex:none;margin-top:2px}
+.go{display:block;width:100%;margin:8px 0 0;font-size:19px;padding:16px}
+.err{color:#ffd0d4;min-height:1.5em;margin:8px 0 0;text-align:center}
+.how{color:var(--soft);font-size:15px;margin:0 0 12px}
+.rules{font-size:15px}
+.rules h3{font-size:20px;margin:16px 0 6px;color:var(--gold)}
+.rules ul{margin:0;padding-left:20px}
+.rules li{margin-bottom:4px}
+.rules .src{color:var(--soft);font-size:13px}
+details{margin-top:16px;background:rgba(0,0,0,.2);border-radius:16px;padding:12px 16px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.log{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px;font-size:14px}
+.log li{border-top:1px solid rgba(255,255,255,.1);padding-top:4px}
+.note{color:var(--soft);font-size:13px;text-align:center;margin-top:20px}
+@media(max-width:420px){.sheet td{min-width:34px}.sheet th.ln{font-size:15px;padding:4px 6px}.sheet-wrap{padding:10px}.turn .row button{min-width:0;flex:1 1 0}}
+</style>
+</head>
+<body>
+<main id="app"><p style="text-align:center;padding:40px">A preparar a tabela…</p></main>
+<div class="pick" id="pick" hidden role="dialog" aria-modal="true" aria-labelledby="pk-t"><div class="pk" id="pk"></div></div>
+<script>
+{
+const KEY='pokerDados.tabela.v1';
+const app=document.getElementById('app'),pick=document.getElementById('pick'),pk=document.getElementById('pk');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MULT={A:6,R:5,D:4,V:3,X:2};
+const NAME={A:'Ases',R:'Reis',D:'Damas',V:'Valetes',X:'Dez',S:'Sequências',F:'Fullen',P:'Póquer'};
+const REQ=['A','R','D','V','X','S','F'];
+const MINS=[7,6,6,8,8];
+const BOXES=5;
+
+let S,exitArmed=false,undoArmed=false,err='',ctx=null;
+const lines=()=>S.set.poker?[...REQ,'P']:REQ;
+const G=()=>S.g;
+const byId=id=>S.players.find(p=>p.id==id);
+const turnP=()=>S.players[G().turn%S.players.length];
+const viewP=()=>byId(G().view)||turnP();
+const closedN=()=>REQ.filter(L=>G().closed[L]!=null).length;
+const isOver=()=>closedN()>=REQ.length-1;
+
+/* Values offered for a box. Figures: 2 per figure + 1 per pilo (max 9), at least the box's minimum, or the special hands. */
+function choices(L,i){
+ if(MULT[L]){
+  const out=[];for(let v=MINS[i];v<=9;v++)out.push([v,'']);
+  return out.concat([[20,'5 iguais'],[40,'5 iguais de mão'],[30,'5 pilos'],[60,'5 pilos de mão']]);
+ }
+ if(L=='S')return [[15,'Mínima'],[30,'Mínima de mão'],[30,'Máxima'],[60,'Máxima de mão']];
+ if(L=='F')return [[15,'Fullen'],[30,'Fullen de mão']];
+ return [[100,'Póquer de mão'],[200,'Póquer real']];
+}
+function linePts(pid,L){
+ const g=G(),arr=g.sheets[pid][L],sum=arr.reduce((a,b)=>a+b,0);
+ let p=MULT[L]?sum*MULT[L]:sum,dbl=false;
+ if(L!='P'&&g.closed[L]!=null&&arr.length&&S.players.some(q=>!g.sheets[q.id][L].length)){p*=2;dbl=true}
+ return{sum,p,dbl};
+}
+const total=pid=>lines().reduce((a,L)=>a+linePts(pid,L).p,0);
+
+function fresh(){return{phase:'setup',players:[{id:1,name:'Jogador 1'},{id:2,name:'Jogador 2'}],next:3,set:{poker:false},g:null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* ---------- actions ---------- */
+function startGame(){
+ S.players.forEach((p,i)=>{p.name=p.name.trim()||'Jogador '+(i+1)});
+ if(S.players.length<2){err='São precisos pelo menos 2 jogadores.';return render()}
+ err='';
+ const empty=()=>Object.fromEntries([...REQ,'P'].map(L=>[L,[]]));
+ S.g={sheets:Object.fromEntries(S.players.map(p=>[p.id,empty()])),closed:{},turn:0,view:S.players[0].id,hist:[]};
+ S.phase='game';save();render();
+}
+function setBox(pid,L,i,v,label){
+ const g=G(),arr=g.sheets[pid][L],old=arr[i];
+ if(i==arr.length)arr.push(v);else arr[i]=v;
+ let closed=false;
+ if(L!='P'&&arr.length>=BOXES&&g.closed[L]==null){g.closed[L]=pid;closed=true}
+ g.hist.push({pid,L,i,v,old,label,closed});
+}
+function delBox(pid,L,i){
+ const g=G(),arr=g.sheets[pid][L];if(i!=arr.length-1)return;
+ const old=arr.pop();let opened=false;
+ if(g.closed[L]==pid){delete g.closed[L];opened=true}
+ g.hist.push({pid,L,i,del:true,old,opened});
+}
+function undo(){
+ const g=G(),h=g.hist.pop();if(!h)return;
+ const arr=g.sheets[h.pid][h.L];
+ if(h.del){arr.push(h.old);if(h.opened)g.closed[h.L]=h.pid}
+ else{if(h.old===undefined)arr.pop();else arr[h.i]=h.old;if(h.closed)delete g.closed[h.L]}
+ save();render();
+}
+
+/* ---------- picker ---------- */
+function openPick(pid,L,i){
+ const arr=G().sheets[pid][L],editing=i<arr.length,cur=arr[i];
+ ctx={pid,L,i};
+ const label=MULT[L]?`${i+1}.ª quadrícula · mínimo ${MINS[i]}`:`${i+1}.ª quadrícula`;
+ pk.innerHTML=`<h2 id="pk-t">${NAME[L]}</h2><p class="sub">${esc(byId(pid).name)} · ${label}${MULT[L]?` · conta × ${MULT[L]} no fim`:''}</p>
+ <div class="vals">${choices(L,i).map(([v,t])=>`<button data-v="${v}" data-t="${esc(t)}" class="${editing&&cur==v?'cur':''}"><b>${v}</b>${t?`<small>${t}</small>`:''}</button>`).join('')}</div>
+ ${MULT[L]?'<p class="legend">Cada figura vale 2 e cada pilo (9) vale 1.</p>':''}
+ <div class="other"><label for="pk-o">Outro valor</label><input id="pk-o" type="number" inputmode="numeric" min="1" max="999"><button data-act="other">Marcar</button></div>
+ <p class="warn" id="pk-w"></p>
+ <div class="foot"><button data-act="cancel">Cancelar</button>${editing&&i==arr.length-1?'<button class="del" data-act="del">Apagar esta quadrícula</button>':''}</div>`;
+ pick.hidden=false;
+ (pk.querySelector('.cur')||pk.querySelector('.vals button')).focus();
+}
+function closePick(){pick.hidden=true;ctx=null}
+function choose(v,t){
+ const {pid,L,i}=ctx;
+ if(MULT[L]&&v<MINS[i]){document.getElementById('pk-w').textContent=`O mínimo nesta quadrícula é ${MINS[i]}.`;return}
+ setBox(pid,L,i,v,t);closePick();save();render();
+}
+pick.addEventListener('click',e=>{
+ if(e.target==pick)return closePick();
+ const b=e.target.closest('button');if(!b||!ctx)return;
+ if(b.dataset.v)return choose(+b.dataset.v,b.dataset.t);
+ const a=b.dataset.act;
+ if(a=='cancel')closePick();
+ if(a=='del'){const {pid,L,i}=ctx;delBox(pid,L,i);closePick();save();render()}
+ if(a=='other'){const v=parseInt(document.getElementById('pk-o').value,10);if(v>0)choose(v,'outro valor');else document.getElementById('pk-w').textContent='Escreve um número.'}
+});
+pick.addEventListener('keydown',e=>{if(e.key=='Escape')closePick();if(e.key=='Enter'&&e.target.id=='pk-o')pick.querySelector('[data-act=other]').click()});
+
+/* ---------- views ---------- */
+function rulesHTML(){
+ return `<div class="rules">
+ <p>Cada jogador, na sua vez, tem <b>3 lançamentos</b> com os 5 dados e pode guardar os dados que quiser. Depois de cada lançamento pode marcar na sua tabela; quem marca volta a lançar os 5 dados.</p>
+ <h3>Ases, Reis, Damas, Valetes e Dez</h3>
+ <ul><li>Cada figura vale 2. Cada 9 (o <b>pilo</b>) vale 1 em qualquer figura: 2 Ases e 1 pilo = 5.</li>
+ <li>5 quadrículas por linha: para abrir é preciso pelo menos <b>7</b>; nas duas seguintes <b>6</b>; nas duas últimas <b>8</b>.</li>
+ <li>5 figuras iguais valem 20 (40 de mão). 5 pilos valem 30 (60 de mão) em qualquer figura.</li>
+ <li>No fim, a soma da linha multiplica: Ases × 6, Reis × 5, Damas × 4, Valetes × 3, Dez × 2.</li></ul>
+ <h3>Sequências e Fullen (só se somam)</h3>
+ <ul><li>Sequência máxima, A R D V 10: 30, de mão 60.</li><li>Sequência mínima, R D V 10 9: 15, de mão 30.</li><li>Fullen, 3 iguais + 2 iguais ou 5 iguais: 15, de mão 30.</li></ul>
+ <p><b>De mão</b> quer dizer que os 5 dados saíram todos no mesmo lançamento.</p>
+ <h3>Fechar linhas e acabar</h3>
+ <ul><li>Quem preenche as 5 quadrículas de uma linha fecha-a: mais ninguém marca nela, e cada um fica com o que tem.</li>
+ <li>Se uma linha foi fechada e algum jogador nem a abriu, quem a abriu marca o dobro nessa linha.</li>
+ <li>O jogo acaba quando falta fechar uma linha. Ganha quem tiver mais pontos.</li></ul>
+ <h3>Variante: Póquer</h3>
+ <ul><li>4 iguais de mão valem 100; Póquer real (4 Ases e 1 Rei) vale 200. Esta linha não precisa de ser fechada.</li></ul>
+ <p class="src">Regras tradicionais portuguesas do blogue vamosokintressa (2008). A última linha, ainda aberta, conta os pontos que cada um tem.</p></div>`;
+}
+function viewSetup(){
+ const n=S.players.length;
+ return `<section class="hero"><h1>Póquer de dados</h1><p>Tabela de pontuações para jogar com dados reais. Toca na quadrícula, escolhe o valor e a app faz as contas: mínimos, multiplicadores, linhas fechadas, dobros e totais.</p><div class="dice">${['A','R','D','V','9'].map(f=>`<span class="die" aria-hidden="true">${f}</span>`).join('')}</div></section>
+ <div class="grid">
+  <section class="panel"><h2>Jogadores</h2>
+   <ul class="plist">${S.players.map((p,i)=>`<li><span class="seat">${i+1}</span><input type="text" id="pn-${p.id}" data-id="${p.id}" value="${esc(p.name)}" maxlength="16" autocomplete="off" aria-label="Nome do jogador ${i+1}"><button class="x" data-act="del" data-id="${p.id}" aria-label="Remover ${esc(p.name)}"${n<=2?' disabled':''}>×</button></li>`).join('')}</ul>
+   <div class="row"><button data-act="add"${n>=8?' disabled':''} style="flex:1">+ Jogador</button></div>
+   <p class="how">De 2 a 8 jogadores, pela ordem em que jogam.</p>
+  </section>
+  <section class="panel"><h2>Variantes</h2>
+   <label class="chk"><input type="checkbox" id="s-poker"${S.set.poker?' checked':''}> Jogar com a linha de Póquer (4 iguais de mão: 100; Póquer real: 200)</label>
+   <button class="go primary" data-act="start">Começar partida</button>
+   <p class="err" role="alert">${esc(err)}</p>
+  </section>
+ </div>
+ <section class="panel" style="margin-top:16px"><h2>Regras</h2>${rulesHTML()}</section>
+ <p class="note">Funciona sem internet. No telemóvel, usa "Adicionar ao ecrã principal" para a instalar como app.</p>`;
+}
+function sheet(p){
+ const g=G();
+ const rows=lines().map(L=>{
+  const arr=g.sheets[p.id][L],cl=g.closed[L],lp=linePts(p.id,L),blocked=cl!=null&&cl!=p.id;
+  const st=cl!=null?`fechada · ${esc(byId(cl)?.name??'?')}`:MULT[L]?`× ${MULT[L]}`:L=='P'?'não fecha':'soma';
+  const cells=Array.from({length:BOXES},(_,i)=>{
+   const lab=`${NAME[L]}, quadrícula ${i+1}`;
+   if(i<arr.length)return `<td><button class="c" data-act="box" data-l="${L}" data-i="${i}" aria-label="${lab}: ${arr[i]}, corrigir">${arr[i]}</button></td>`;
+   if(i==arr.length&&!blocked)return `<td><button class="c next" data-act="box" data-l="${L}" data-i="${i}" aria-label="Marcar em ${lab}">${MULT[L]?MINS[i]+'+':'+'}</button></td>`;
+   return `<td><span class="c min">${MULT[L]&&!blocked?MINS[i]:''}</span></td>`;
+  }).join('');
+  return `<tr class="${cl!=null?'closed':''}"><th class="ln" scope="row">${NAME[L]}<small>${st}</small></th>${cells}<td class="sum">${lp.p}${lp.dbl?'<span class="dbl">dobro</span>':''}</td></tr>`;
+ }).join('');
+ return `<div class="sheet-wrap"><h2>Tabela de ${esc(p.name)} <span>${total(p.id)} pontos</span></h2><div class="scroll"><table class="sheet"><thead><tr><th>Linha</th>${MINS.map((_,i)=>`<th>${i+1}</th>`).join('')}<th>Pontos</th></tr></thead><tbody>${rows}</tbody></table></div><p class="legend">Toca na quadrícula assinalada para marcar; toca num valor já marcado para o corrigir. Os números claros são os mínimos.</p></div>`;
+}
+function board(){
+ const ps=S.players,g=G();
+ return `<section class="board"><h2>Placar</h2><div class="scroll"><table><thead><tr><th>Linha</th>${ps.map(p=>`<th>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>${lines().map(L=>`<tr><td>${NAME[L]}${g.closed[L]!=null?' ✓':''}</td>${ps.map(p=>{const lp=linePts(p.id,L);return `<td>${lp.p}${lp.dbl?'*':''}<br><small>${g.sheets[p.id][L].length}/${BOXES}</small></td>`}).join('')}</tr>`).join('')}</tbody><tfoot><tr><td>Total</td>${ps.map(p=>`<td>${total(p.id)}</td>`).join('')}</tr></tfoot></table></div><p class="how" style="margin:8px 0 0">✓ linha fechada · * pontos a dobrar</p></section>`;
+}
+function history(){
+ const h=G().hist;if(!h.length)return '';
+ return `<details><summary>Registo (${h.length})</summary><ul class="log">${[...h].reverse().slice(0,80).map(x=>`<li>${esc(byId(x.pid)?.name??'?')}: ${x.del?`apagou ${x.old} em ${NAME[x.L]}`:x.old!==undefined?`corrigiu ${NAME[x.L]} (${x.i+1}.ª) de ${x.old} para ${x.v}`:`${x.v} em ${NAME[x.L]}${x.label?` (${esc(x.label)})`:''}`}${x.closed?' · <b>fechou a linha</b>':''}</li>`).join('')}</ul></details>`;
+}
+function viewGame(){
+ const g=G(),t=turnP(),v=viewP(),h=g.hist.length;
+ let over='';
+ if(isOver()){
+  const order=[...S.players].sort((a,b)=>total(b.id)-total(a.id)),top=total(order[0].id),ch=order.filter(p=>total(p.id)==top);
+  over=`<section class="over"><h2>${ch.length>1?'Empate: '+ch.map(p=>esc(p.name)).join(' e '):esc(ch[0].name)+' ganhou!'}</h2><p>Só falta fechar ${NAME[REQ.find(L=>g.closed[L]==null)]}. ${order.map(p=>`${esc(p.name)} ${total(p.id)}`).join(' · ')}</p><div class="row" style="justify-content:center"><button data-act="again">Revanche</button><button data-act="setup">Mudar jogadores</button></div></section>`;
+ }
+ return `<div class="top"><div><h1>Póquer de dados</h1><small>${closedN()} de ${REQ.length} linhas fechadas · acaba com ${REQ.length-1}</small></div><div class="row"><button class="small${undoArmed?' sure':''}" data-act="undo"${h?'':' disabled'}>${undoArmed?'Desfazer?':'Desfazer'}</button><button class="small${exitArmed?' sure':''}" data-act="exit">${exitArmed?'Sim, sair':'Sair'}</button></div></div>
+ ${over}
+ <div class="scores">${S.players.map(p=>`<button class="chip${p.id==v.id?' view':''}" data-act="view" data-id="${p.id}" aria-pressed="${p.id==v.id}"><span class="n">${esc(p.name)}${p.id==t.id?'<span class="tag">a jogar</span>':''}</span><span class="t">${total(p.id)}</span></button>`).join('')}</div>
+ <div class="turn"><p>Vez de<b>${esc(t.name)}</b></p><div class="row"><button class="gold" data-act="next">Próximo jogador</button></div></div>
+ ${v.id!=t.id?`<p class="viewing">A ver a tabela de ${esc(v.name)}. Também podes marcar ou corrigir aqui.</p>`:''}
+ ${sheet(v)}${board()}${history()}<details><summary>Regras</summary>${rulesHTML()}</details>`;
+}
+function render(){app.innerHTML=(S.phase=='game'&&S.g?viewGame:viewSetup)()}
+
+/* ---------- events ---------- */
+app.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
+ const a=b.dataset.act,id=+b.dataset.id;
+ if(a!='exit')exitArmed=false;
+ if(a!='undo')undoArmed=false;
+ if(a=='box')return openPick(viewP().id,b.dataset.l,+b.dataset.i);
+ if(a=='view'){G().view=id;save();return render()}
+ if(a=='next'){G().turn++;G().view=turnP().id;save();render();window.scrollTo({top:0});return}
+ if(a=='undo'){if(!undoArmed){undoArmed=true;render();setTimeout(()=>{if(undoArmed){undoArmed=false;render()}},3500);return}undoArmed=false;return undo()}
+ if(a=='start'||a=='again')return startGame();
+ if(a=='setup'){S.phase='setup';S.g=null;save();return render()}
+ if(a=='exit'){if(!exitArmed){exitArmed=true;render();setTimeout(()=>{if(exitArmed){exitArmed=false;if(S.phase=='game')render()}},3500);return}exitArmed=false;S.phase='setup';S.g=null;save();return render()}
+ if(a=='del'){if(S.players.length>2)S.players=S.players.filter(p=>p.id!=id);save();return render()}
+ if(a=='add'){if(S.players.length<8){S.players.push({id:S.next++,name:'Jogador '+(S.players.length+1)})}save();render();document.getElementById('pn-'+S.players[S.players.length-1].id)?.select();return}
+});
+app.addEventListener('input',e=>{const t=e.target;if(t.dataset.id){const p=byId(+t.dataset.id);if(p){p.name=t.value;save()}}});
+app.addEventListener('change',e=>{if(e.target.id=='s-poker'){S.set.poker=e.target.checked;save()}});
+
+function start(data){
+ let saved=data&&data.players?data:null;
+ if(!saved){try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}
+ S=saved&&saved.players&&saved.set?saved:fresh();
+ if(S.phase=='game'&&!S.g)S.phase='setup';
+ render();
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
